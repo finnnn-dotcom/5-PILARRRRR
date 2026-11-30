@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuangBelajar 3D + AI Tutor - Lab Virtual & Kuis PSL</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (3D Interactive Engine) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.35); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.6); }
+        
+        .fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #threeCanvasContainer canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            cursor: grab;
+        }
+        #threeCanvasContainer canvas:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- HEADER / NAVBAR -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i class="ph ph-list text-2xl"></i>
+                </button>
+                <div class="flex items-center gap-2.5 cursor-pointer" onclick="selectSubject('all')">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                        <i class="ph-bold ph-cube-transparent text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-display font-bold text-lg tracking-tight leading-none">Ruang<span class="text-indigo-600 dark:text-indigo-400">Belajar</span> <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 align-middle">3D + AI</span></h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Lab Virtual & AI Tutor</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Bar Desktop -->
+            <div class="hidden md:flex flex-1 max-w-md relative">
+                <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                <input type="text" id="searchInputDesktop" placeholder="Cari materi, rumus PSL, organ, atau LKPD..." 
+                    class="w-full pl-10 pr-4 py-2 text-sm bg-slate-100 dark:bg-slate-800/90 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 rounded-xl outline-none transition">
+            </div>
+
+            <!-- Tombol Aksi Kanan -->
+            <div class="flex items-center gap-2">
+                <button onclick="openAIChatModal()" title="Buka AI Tutor Cerdas" class="bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                    <i class="ph-bold ph-robot text-base text-indigo-500 animate-pulse"></i>
+                    <span class="hidden sm:inline">AI Tutor</span>
+                </button>
+
+                <button onclick="openUpdateEngineModal()" title="Update Isi / Suntik Materi" class="bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                    <i class="ph-bold ph-arrows-clockwise text-base"></i>
+                    <span class="hidden sm:inline">Update Isi</span>
+                </button>
+
+                <button onclick="openBackupModal()" title="Backup Data" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i class="ph ph-database text-lg"></i>
+                </button>
+
+                <button id="themeToggle" title="Ganti Mode" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i id="themeIcon" class="ph ph-sun text-lg text-amber-400"></i>
+                </button>
+
+                <button onclick="openNoteModal()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-md shadow-indigo-500/25 transition flex items-center gap-1.5">
+                    <i class="ph-bold ph-plus text-base"></i>
+                    <span>Catatan</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Search Bar Mobile -->
+        <div class="md:hidden px-4 pb-3">
+            <div class="relative">
+                <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="searchInputMobile" placeholder="Cari materi, rumus, organ, LKPD..." 
+                    class="w-full pl-10 pr-4 py-2 text-sm bg-slate-100 dark:bg-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6">
+        
+        <!-- SIDEBAR NAVIGASI -->
+        <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden lg:hidden" onclick="toggleMobileSidebar()"></div>
+        
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-72 lg:w-64 shrink-0 bg-white dark:bg-slate-900 lg:bg-transparent lg:dark:bg-transparent p-5 lg:p-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col gap-5 border-r lg:border-none border-slate-200 dark:border-slate-800 overflow-y-auto">
+            
+            <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-200 dark:border-slate-800">
+                <span class="font-display font-bold text-lg">Pilih Mata Pelajaran</span>
+                <button onclick="toggleMobileSidebar()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Menu 5 Mapel -->
+            <nav class="space-y-1.5" id="subjectNav"></nav>
+
+            <!-- Tombol Cepat Buka AI Tutor -->
+            <div onclick="openAIChatModal()" class="cursor-pointer bg-gradient-to-br from-indigo-600/10 to-cyan-600/10 dark:from-indigo-600/20 dark:to-cyan-600/20 border border-indigo-500/30 rounded-2xl p-4 transition hover:scale-[1.02]">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+                        <i class="ph-bold ph-robot text-xl"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-display font-bold text-sm text-indigo-600 dark:text-indigo-400">Tanya AI Tutor</h4>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Bantuan belajar 24/7</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Widget Progres Pemahaman -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Progres Pemahaman</h3>
+                <div class="space-y-3" id="progressStats"></div>
+            </div>
+        </aside>
+
+        <!-- KONTEN UTAMA -->
+        <main class="flex-1 min-w-0 flex flex-col gap-6">
+            
+            <!-- Banner Header Mapel -->
+            <div id="subjectHeader" class="rounded-2xl p-6 text-white shadow-lg transition-all duration-300 relative overflow-hidden">
+                <div class="absolute -right-8 -bottom-10 opacity-15 pointer-events-none">
+                    <i id="headerBgIcon" class="ph-fill ph-cube-transparent text-[160px]"></i>
+                </div>
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-semibold mb-2">
+                            <i id="headerBadgeIcon" class="ph-bold ph-sparkle"></i>
+                            <span id="headerSubtitle">Dashboard 5 Mapel Utama</span>
+                        </div>
+                        <h2 id="headerTitle" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">Lab 3D & Bank Materi PSL</h2>
+                        <p id="headerDesc" class="text-white/85 text-sm mt-1 max-w-xl">Eksplorasi materi mendalam lengkap dengan kuis PSL latihan berbasis HOTS, simulasi 3D interaktif, dan AI Tutor.</p>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="bg-black/25 backdrop-blur-xs rounded-xl px-4 py-2.5 text-center">
+                            <div id="statTotalNotes" class="text-2xl font-display font-bold leading-none">0</div>
+                            <div class="text-[11px] text-white/80 mt-1">Materi & Topik</div>
+                        </div>
+                        <div class="bg-black/25 backdrop-blur-xs rounded-xl px-4 py-2.5 text-center">
+                            <div id="statTotalTodos" class="text-2xl font-display font-bold leading-none">0</div>
+                            <div class="text-[11px] text-white/80 mt-1">LKPD & PSL</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LAB 3D INTERAKTIF -->
+            <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm">
+                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <h3 class="font-display font-bold text-sm sm:text-base">Laboratorium Visualisasi 3D Interaktif</h3>
+                        <span id="active3DBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">Prinsip Pascal</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <select id="quick3DSelector" onchange="switch3DScene(this.value)" class="text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-xl outline-none border border-slate-200 dark:border-slate-700 cursor-pointer">
+                            <optgroup label="Fisika & PSL (Tekanan & Mekanika)">
+                                <option value="pascal">3D Dongkrak Hidrolik (Hukum Pascal)</option>
+                                <option value="archimedes">3D Kapal Selam & Gaya Apung (Archimedes)</option>
+                                <option value="hidrostatis">3D Tekanan Hidrostatis (Pancaran & Pipa U)</option>
+                                <option value="tekanan_padat">3D Tekanan Zat Padat (Luas Bidang)</option>
+                                <option value="tekanan_gas">3D Tekanan Gas & Piston (Hukum Boyle)</option>
+                                <option value="katrol">3D Katrol & Roda Berporos</option>
+                                <option value="tuas">3D Tuas & Bidang Miring</option>
+                                <option value="energi">3D Energi Potensial & Kinetik</option>
+                                <option value="usaha">3D Usaha & Daya</option>
+                            </optgroup>
+                            <optgroup label="Biologi & Anatomi Manusia">
+                                <option value="sirkulasi">3D Sistem Sirkulasi Darah (Jantung 4 Ruang)</option>
+                                <option value="pernapasan">3D Organ Pernapasan & Alveolus</option>
+                                <option value="pencernaan">3D Organ Pencernaan & Enzim</option>
+                                <option value="ekskresi">3D Sistem Ekskresi (Ginjal & Nefron)</option>
+                                <option value="nutrisi">3D Kandungan Makanan (Molekul Nutrisi)</option>
+                            </optgroup>
+                        </select>
+                        <button onclick="reset3DCamera()" title="Reset Kamera" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                            <i class="ph-bold ph-arrows-out-cardinal text-base"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3">
+                    <div class="lg:col-span-2 relative h-72 sm:h-80 lg:h-96 bg-slate-950 select-none" id="threeCanvasContainer">
+                        <div class="absolute top-3 left-3 z-10 pointer-events-none flex flex-wrap gap-1.5">
+                            <span class="text-[10px] font-medium bg-black/60 text-slate-200 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-white/10">
+                                <i class="ph-bold ph-hand-grabbing text-cyan-400"></i> Geser: Putar 3D
+                            </span>
+                            <span class="text-[10px] font-medium bg-black/60 text-slate-200 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-white/10">
+                                <i class="ph-bold ph-magnifying-glass-plus text-cyan-400"></i> Scroll: Zoom
+                            </span>
+                            <span class="text-[10px] font-medium bg-black/60 text-slate-200 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-white/10">
+                                <i class="ph-bold ph-cursor-click text-amber-400"></i> Klik Objek: Info Bagian
+                            </span>
+                        </div>
+
+                        <div id="objectClickBanner" class="hidden absolute bottom-3 left-3 right-3 z-10 bg-slate-900/90 backdrop-blur-md border border-cyan-500/40 text-white p-3 rounded-xl shadow-lg fade-in">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Bagian Terpilih</span>
+                                    <h4 id="clickedPartTitle" class="font-display font-bold text-sm">Nama Bagian</h4>
+                                    <p id="clickedPartDesc" class="text-xs text-slate-300 mt-0.5 leading-relaxed">Penjelasan detail bagian.</p>
+                                </div>
+                                <button onclick="document.getElementById('objectClickBanner').classList.add('hidden')" class="text-slate-400 hover:text-white p-1">
+                                    <i class="ph-bold ph-x"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 bg-slate-50/70 dark:bg-slate-900/90 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <div>
+                                <span id="simCategoryTag" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Simulasi Fisika</span>
+                                <h4 id="simTitle" class="font-display font-bold text-lg leading-snug mt-0.5">Prinsip Pascal</h4>
+                                <p id="simExplanation" class="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+                                    Tekanan pada zat cair dalam ruang tertutup diteruskan sama besar ke segala arah (P₁ = P₂).
+                                </p>
+                            </div>
+
+                            <div id="simControlsContainer" class="p-3.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 space-y-3"></div>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                            <button onclick="askAITutorAboutCurrentScene()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 shrink-0">
+                                <i class="ph-bold ph-robot"><span>Tanya AI tentang Simulasi Ini</span></i>
+                            </button>
+                            <button onclick="openMatchingNote()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 shrink-0">
+                                <span>Buka Materi</span>
+                                <i class="ph-bold ph-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- GRID BAWAH: MATERI & LKPD -->
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+                
+                <div class="xl:col-span-2 flex flex-col gap-4">
+                    <div class="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto" id="statusFilterGroup">
+                            <button onclick="setStatusFilter('all')" data-status="all" class="status-pill active px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-indigo-600 text-white">Semua</button>
+                            <button onclick="setStatusFilter('Belum Paham')" data-status="Belum Paham" class="status-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Belum Paham</button>
+                            <button onclick="setStatusFilter('Sedang Dipelajari')" data-status="Sedang Dipelajari" class="status-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Dipelajari</button>
+                            <button onclick="setStatusFilter('Sudah Menguasai')" data-status="Sudah Menguasai" class="status-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Menguasai</button>
+                        </div>
+
+                        <select id="tagFilter" onchange="renderNotes()" class="text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-xl outline-none cursor-pointer">
+                            <option value="all">Semua Kategori</option>
+                            <option value="Materi & Rumus">Materi & Rumus</option>
+                            <option value="Latihan Soal PSL">Latihan Soal PSL (HOTS)</option>
+                            <option value="Anatomi & Sistem">Anatomi & Sistem</option>
+                            <option value="Catatan Kelas">Catatan Kelas</option>
+                        </select>
+                    </div>
+
+                    <div id="notesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+                    <div id="emptyNotesState" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+                        <i class="ph ph-notebook text-4xl text-slate-400 mb-2"></i>
+                        <h3 class="font-display font-bold text-base">Belum ada materi di filter ini</h3>
+                        <p class="text-xs text-slate-500 mt-1">Ubah filter atau tanyakan ke AI Tutor.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+                                <i class="ph-bold ph-clipboard-text text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-display font-bold text-base leading-tight">Daftar LKPD & PSL</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400" id="todoSubtitle">5 Mapel & Tugas Guru</p>
+                            </div>
+                        </div>
+                        <span id="todoCounterBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">0/0</span>
+                    </div>
+
+                    <form id="todoForm" onsubmit="addTodo(event)" class="flex flex-col gap-2">
+                        <div class="flex gap-2">
+                            <input type="text" id="todoInput" required placeholder="Tambah LKPD / PSL baru..." 
+                                class="flex-1 text-sm bg-slate-100 dark:bg-slate-800 px-3.5 py-2 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-sm font-semibold transition shrink-0">
+                                <i class="ph-bold ph-plus"></i>
+                            </button>
+                        </div>
+                        <select id="todoSubjectSelect" class="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1.5 rounded-xl outline-none">
+                            <option value="fisika">Mapel: Fisika</option>
+                            <option value="biologi">Mapel: Biologi</option>
+                            <option value="matematika">Mapel: Matematika</option>
+                            <option value="inggris">Mapel: Bahasa Inggris</option>
+                            <option value="indonesia">Mapel: Bahasa Indonesia</option>
+                        </select>
+                    </form>
+
+                    <ul id="todoList" class="space-y-2 max-h-[500px] overflow-y-auto pr-1"></ul>
+
+                    <div id="emptyTodoState" class="hidden text-center py-6 text-slate-400">
+                        <i class="ph ph-check-circle text-3xl mb-1 text-emerald-500"></i>
+                        <p class="text-xs">Semua tugas pada mapel ini sudah selesai!</p>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: AI TUTOR CERDAS (GEMINI INTEGRATION) -->
+    <div id="aiChatModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in h-[85vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white flex items-center justify-center shadow-md">
+                        <i class="ph-bold ph-robot text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base leading-tight">AI Tutor RuangBelajar</h3>
+                        <p class="text-[11px] text-emerald-500 font-medium flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Siap membantu belajar 24/7
+                        </p>
+                    </div>
+                </div>
+                <button onclick="closeAIChatModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Chat Messages Container -->
+            <div id="aiChatMessages" class="flex-1 p-5 overflow-y-auto space-y-4 bg-slate-50/50 dark:bg-slate-950/50">
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                        <i class="ph-bold ph-robot"></i>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3.5 rounded-2xl rounded-tl-xs text-sm max-w-lg leading-relaxed shadow-xs">
+                        Halo! Aku AI Tutor kamu. Kamu bisa tanya apa saja seputar materi sekolah, rumus fisika, sistem biologi, buatkan soal latihan PSL, atau minta penjelasan bab yang belum kamu pahami. Mau bahas materi apa hari ini?
+                    </div>
+                </div>
+            </div>
+
+            <!-- Suggestion Chips -->
+            <div class="px-5 py-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex gap-2 overflow-x-auto">
+                <button onclick="sendQuickPrompt('Jelaskan hukum Archimedes dengan contoh sederhana')" class="text-xs bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 px-3 py-1.5 rounded-xl font-medium whitespace-nowrap hover:bg-indigo-100 transition">
+                    💡 Jelaskan Hukum Archimedes
+                </button>
+                <button onclick="sendQuickPrompt('Bagaimana cara kerja nefron ginjal pada sistem ekskresi?')" class="text-xs bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 px-3 py-1.5 rounded-xl font-medium whitespace-nowrap hover:bg-indigo-100 transition">
+                    🫘 Sistem Ekskresi Ginjal
+                </button>
+                <button onclick="sendQuickPrompt('Berikan 3 soal latihan HOTS tentang tekanan hidrostatis beserta pembahasannya')" class="text-xs bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 px-3 py-1.5 rounded-xl font-medium whitespace-nowrap hover:bg-indigo-100 transition">
+                    📝 Buatkan Soal HOTS Hidrostatis
+                </button>
+            </div>
+
+            <!-- Input Box -->
+            <form onsubmit="handleAIChatSubmit(event)" class="p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+                <input type="text" id="aiChatInput" required placeholder="Tanya rumus, materi, atau minta latihan soal..." 
+                    class="flex-1 text-sm bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition flex items-center gap-1.5 shadow-md shadow-indigo-500/20">
+                    <span>Kirim</span>
+                    <i class="ph-bold ph-paper-plane-tilt"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 1: BACA DETAIL MATERI + KUIS PSL -->
+    <div id="readModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2 flex-wrap" id="readBadges"></div>
+                <button onclick="closeReadModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto space-y-5 flex-1">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div>
+                        <h2 id="readTitle" class="font-display font-bold text-xl sm:text-2xl leading-snug"></h2>
+                        <p id="readDate" class="text-xs text-slate-400 mt-1"></p>
+                    </div>
+                    <button id="readLaunch3DBtn" class="hidden shrink-0 inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:opacity-90 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition">
+                        <i class="ph-bold ph-cube text-base"></i>
+                        <span>Jalankan Simulasi 3D</span>
+                    </button>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-5 border border-slate-200/70 dark:border-slate-700/70">
+                    <div id="readContent" class="text-sm sm:text-base text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed"></div>
+                </div>
+
+                <div id="quizSectionContainer" class="hidden space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-sm">
+                        <i class="ph-bold ph-question text-base"></i>
+                        <span>Uji Pemahaman & Latihan Soal PSL (HOTS)</span>
+                    </div>
+                    <div id="quizContentBox" class="space-y-4"></div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <button id="readDeleteBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 px-3 py-2 rounded-xl transition">
+                    <i class="ph-bold ph-trash"></i> Hapus
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="readEditBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 px-4 py-2 rounded-xl transition">
+                        <i class="ph-bold ph-pencil-simple"></i> Edit Materi
+                    </button>
+                    <button onclick="closeReadModal()" class="text-xs font-semibold bg-indigo-600 text-white px-4 py-2 rounded-xl hover:bg-indigo-700 transition">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: TAMBAH / EDIT CATATAN -->
+    <div id="noteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="noteModalTitle" class="font-display font-bold text-lg">Tambah Catatan Baru</h3>
+                <button onclick="closeNoteModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="noteForm" onsubmit="saveNote(event)" class="p-6 overflow-y-auto space-y-4 flex-1">
+                <input type="hidden" id="noteId">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Mata Pelajaran *</label>
+                        <select id="noteSubject" required class="w-full text-sm bg-slate-100 dark:bg-slate-800 px-3.5 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="fisika">Fisika</option>
+                            <option value="biologi">Biologi</option>
+                            <option value="matematika">Matematika</option>
+                            <option value="inggris">Bahasa Inggris</option>
+                            <option value="indonesia">Bahasa Indonesia</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Model 3D Terkait (Opsional)</label>
+                        <select id="noteScene3D" class="w-full text-sm bg-slate-100 dark:bg-slate-800 px-3.5 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="">-- Tidak ada model 3D --</option>
+                            <optgroup label="Fisika">
+                                <option value="pascal">Dongkrak Hidrolik (Pascal)</option>
+                                <option value="archimedes">Gaya Apung (Archimedes)</option>
+                                <option value="hidrostatis">Tekanan Hidrostatis</option>
+                                <option value="tekanan_padat">Tekanan Zat Padat</option>
+                                <option value="tekanan_gas">Tekanan Zat Gas</option>
+                                <option value="katrol">Katrol & Roda Berporos</option>
+                                <option value="tuas">Tuas & Bidang Miring</option>
+                                <option value="energi">Energi Potensial & Kinetik</option>
+                                <option value="usaha">Usaha & Daya</option>
+                            </optgroup>
+                            <optgroup label="Biologi">
+                                <option value="sirkulasi">Sistem Sirkulasi Darah</option>
+                                <option value="pernapasan">Organ Pernapasan</option>
+                                <option value="pencernaan">Organ Pencernaan</option>
+                                <option value="ekskresi">Sistem Ekskresi (Ginjal)</option>
+                                <option value="nutrisi">Kandungan Makanan</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Judul Materi *</label>
+                        <input type="text" id="noteTitle" required placeholder="Judul bab atau topik..." 
+                            class="w-full text-sm bg-slate-100 dark:bg-slate-800 px-3.5 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Kategori Tag</label>
+                        <select id="noteTag" class="w-full text-sm bg-slate-100 dark:bg-slate-800 px-3.5 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Materi & Rumus">Materi & Rumus</option>
+                            <option value="Latihan Soal PSL">Latihan Soal PSL (HOTS)</option>
+                            <option value="Anatomi & Sistem">Anatomi & Sistem</option>
+                            <option value="Catatan Kelas">Catatan Kelas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Status Pemahaman</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteStatus" value="Belum Paham" class="peer sr-only">
+                            <div class="text-center text-xs font-semibold py-2 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-rose-500/15 peer-checked:border-rose-500 peer-checked:text-rose-500 transition">Belum Paham</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteStatus" value="Sedang Dipelajari" checked class="peer sr-only">
+                            <div class="text-center text-xs font-semibold py-2 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-amber-500/15 peer-checked:border-amber-500 peer-checked:text-amber-500 transition">Sedang Dipelajari</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="noteStatus" value="Sudah Menguasai" class="peer sr-only">
+                            <div class="text-center text-xs font-semibold py-2 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-emerald-500/15 peer-checked:border-emerald-500 peer-checked:text-emerald-500 transition">Sudah Menguasai</div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Isi Materi / Rumus / Penjelasan *</label>
+                    <textarea id="noteContent" rows="6" required placeholder="Tulis penjelasan lengkap, rumus, atau poin penting..." 
+                        class="w-full text-sm bg-slate-100 dark:bg-slate-800 p-3.5 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"></textarea>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="closeNoteModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Simpan Materi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: UPDATE MATERI INSTAN -->
+    <div id="updateEngineModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden fade-in p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+                        <i class="ph-bold ph-arrows-clockwise text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg leading-tight">Update Isi Web Secara Instan</h3>
+                        <p class="text-xs text-slate-400">Suntikkan materi baru tanpa membuat ulang aplikasi web</p>
+                    </div>
+                </div>
+                <button onclick="closeUpdateEngineModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-100 dark:bg-slate-800/80 p-3.5 rounded-xl text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                <p><b>Cara Kerja:</b> Tempelkan paket materi format JSON di bawah ini untuk menambah bab atau kuis PSL baru tanpa merusak catatan pribadimu.</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Tempel Kode Paket Materi (JSON):</label>
+                <textarea id="patchJsonInput" rows="5" placeholder='Contoh: {"notes": [{"subject": "matematika", "title": "Teorema Pythagoras", "tag": "Materi & Rumus", "status": "Sedang Dipelajari", "content": "a² + b² = c²"}]}' 
+                    class="w-full font-mono text-xs bg-slate-100 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <button onclick="resetToLatestBuiltIn()" class="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline">
+                    Muat Ulang Materi Bawaan
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeUpdateEngineModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Batal</button>
+                    <button onclick="applyContentPatch()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/20">
+                        Terapkan Update Sekarang
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: BACKUP & RESTORE -->
+    <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-lg">Backup & Restore Data</h3>
+                <button onclick="closeBackupModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">Unduh semua catatan, progres, dan tugas LKPD kamu ke file JSON.</p>
+            <div class="space-y-2.5">
+                <button onclick="exportData()" class="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm py-3 rounded-xl transition">
+                    <i class="ph-bold ph-download-simple text-lg"></i> Download File Backup (.json)
+                </button>
+                <label class="w-full flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-sm py-3 rounded-xl cursor-pointer transition">
+                    <i class="ph-bold ph-upload-simple text-lg"></i> Import File Backup (.json)
+                    <input type="file" accept=".json" onchange="importData(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: KONFIRMASI HAPUS -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 text-center space-y-4 fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 mx-auto flex items-center justify-center">
+                <i class="ph-bold ph-warning text-2xl"></i>
+            </div>
+            <div>
+                <h4 class="font-display font-bold text-base">Hapus Materi Ini?</h4>
+                <p class="text-xs text-slate-400 mt-1">Data yang dihapus tidak bisa dikembalikan.</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Batal</button>
+                <button id="confirmDeleteAction" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 text-white">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-medium pointer-events-none">
+        <i id="toastIcon" class="ph-fill ph-check-circle text-emerald-400 dark:text-emerald-600 text-lg"></i>
+        <span id="toastMessage">Berhasil!</span>
+    </div>
+
+    <!-- JAVASCRIPT ENGINE & GEMINI AI INTEGRATION -->
+    <script>
+        // 1. KONFIGURASI 5 MATA PELAJARAN
+        const SUBJECTS = {
+            all: {
+                id: 'all', name: 'Semua Mapel', icon: 'ph-squares-four',
+                gradient: 'from-indigo-600 via-blue-600 to-cyan-600',
+                badgeBg: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300',
+                desc: 'Seluruh materi Fisika, Biologi, Matematika, B. Inggris, dan B. Indonesia lengkap dengan simulasi 3D, kuis PSL, dan AI Tutor.'
+            },
+            fisika: {
+                id: 'fisika', name: 'Fisika (Tekanan & Mekanika)', icon: 'ph-atom',
+                gradient: 'from-amber-500 via-orange-600 to-red-600',
+                badgeBg: 'bg-amber-500/15 text-amber-600 dark:text-amber-300',
+                desc: 'Mendalam: Tekanan Zat Padat, Hidrostatis & Pipa U, Archimedes & Plimsoll Mark, Hukum Pascal & Rem Hidrolik, serta Gas & Hukum Boyle.'
+            },
+            biologi: {
+                id: 'biologi', name: 'Biologi (Anatomi & Sistem)', icon: 'ph-dna',
+                gradient: 'from-emerald-600 via-teal-600 to-cyan-600',
+                badgeBg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300',
+                desc: 'Anatomi Manusia: Sistem Ekskresi (Ginjal), Organ Pencernaan & Enzim, Pernapasan, Kandungan Makanan, dan Sirkulasi Darah.'
+            },
+            matematika: {
+                id: 'matematika', name: 'Matematika', icon: 'ph-function',
+                gradient: 'from-blue-600 to-indigo-600',
+                badgeBg: 'bg-blue-500/15 text-blue-600 dark:text-blue-300',
+                desc: 'Teorema Pythagoras, aljabar, persamaan linear, statistika, dan latihan soal terstruktur.'
+            },
+            inggris: {
+                id: 'inggris', name: 'Bahasa Inggris', icon: 'ph-translate',
+                gradient: 'from-purple-600 to-fuchsia-600',
+                badgeBg: 'bg-purple-500/15 text-purple-600 dark:text-purple-300',
+                desc: 'Grammar, tenses, reading comprehension, dan expression harian.'
+            },
+            indonesia: {
+                id: 'indonesia', name: 'Bahasa Indonesia', icon: 'ph-book-open-text',
+                gradient: 'from-rose-600 to-pink-600',
+                badgeBg: 'bg-rose-500/15 text-rose-600 dark:text-rose-300',
+                desc: 'Struktur teks laporan, eksposisi, kaidah kebahasaan, dan analisis sastra.'
+            }
+        };
+
+        // 2. DATA BAWAAN SUPER LENGKAP + KUIS PSL (HOTS)
+        const BUILTIN_DATA = {
+            notes: [
+                {
+                    id: 'fis-padat', subject: 'fisika', scene3D: 'tekanan_padat', tag: 'Materi & Rumus', status: 'Sedang Dipelajari',
+                    title: '1. Tekanan pada Zat Padat (Teori & PSL HOTS)',
+                    content: 'KONSEP UTAMA:\nTekanan (P) berbanding lurus dengan besar gaya tekan (F) dan berbanding terbalik dengan luas bidang tekan (A).\n\nRUMUS:\nP = F / A\n(P = Pascal / N/m², F = Newton, A = m²)\n\nAPLIKASI & ANALISIS PSL:\n• Sepatu salju (snowshoes) atau alas tapak unta dibuat lebar agar memperbesar bidang tekan (A) sehingga tekanan (P) pada tanah/salju mengecil dan tidak terperosok.\n• Pisau tajam memiliki mata pisau sangat tipis (A sangat kecil) agar tekanan yang dihasilkan sangat besar saat memotong daging.\n• Truk bermuatan berat menggunakan banyak roda (konfigurasi ban ganda) untuk memperbesar luas total bidang kontak (A) agar jalan aspal tidak rusak.',
+                    quiz: [
+                        {
+                            q: 'Dua orang pelari (Rian dan Dion) bermassa sama (60 kg). Rian pakai sepatu lari trail (alas tonjolan 150 cm²) dan Dion pakai sepatu jalan raya (300 cm²). Manakah analisis tekanan yang benar di atas lumpur?',
+                            options: [
+                                'Tekanan sepatu Dion 2 kali lebih besar dari Rian',
+                                'Tekanan sepatu Rian 2 kali lebih besar dari Dion, sehingga Rian menancap lebih dalam',
+                                'Tekanan kedua pelari sama besar karena massa sama',
+                                'Tekanan sepatu Rian 4.000 N/m² dan Dion 1.000 N/m²'
+                            ],
+                            answer: 1,
+                            explanation: 'Karena rumus P = F/A dan gaya (F = m·g) mereka sama, luas alas sepatu Rian setengah kali Dion (150 vs 300 cm²), maka tekanan Rian dua kali lipat lebih besar sehingga lebih menancap untuk mencengkeram lumpur.'
+                        }
+                    ],
+                    updatedAt: 'Materi Lengkap PSL'
+                },
+                {
+                    id: 'fis-hidrostatis', subject: 'fisika', scene3D: 'hidrostatis', tag: 'Materi & Rumus', status: 'Sedang Dipelajari',
+                    title: '2. Tekanan Hidrostatis & Hukum Pipa U',
+                    content: 'KONSEP UTAMA:\nTekanan di dalam zat cair diam yang disebabkan oleh berat zat cair itu sendiri.\n\nRUMUS TEKANAN HIDROSTATIS:\nPh = ρ · g · h\n(ρ = massa jenis cairan kg/m³, g = gravitasi, h = kedalaman dari permukaan air)\n\nHUKUM PIPA U & HUKUM UTAMA HIDROSTATIKA:\n"Semua titik yang terletak pada satu bidang datar di dalam satu jenis zat cair yang tenang memiliki tekanan yang sama besar."\n\nAPLIKASI PSL:\n• Bendungan air dibuat sangat tebal di bagian bawah karena tekanan hidrostatis meningkat drastis seiring bertambahnya kedalaman (h).\n• Pemasangan botol infus harus digantung lebih tinggi dari lengan pasien agar tekanan hidrostatis cairan infus lebih besar dari tekanan darah di vena.',
+                    quiz: [
+                        {
+                            q: 'Seorang penyelam menyelam di kedalaman 15 m di air laut (ρ = 1.025 kg/m³, g = 10 m/s²). Berapa besar tekanan hidrostatis murni yang dialaminya?',
+                            options: ['15,375 kPa', '102,50 kPa', '153,75 kPa', '1.537,5 kPa'],
+                            answer: 2,
+                            explanation: 'Ph = ρ·g·h = 1.025 × 10 × 15 = 153.750 Pa = 153,75 kPa.'
+                        }
+                    ],
+                    updatedAt: 'Materi Lengkap PSL'
+                },
+                {
+                    id: 'fis-archimedes', subject: 'fisika', scene3D: 'archimedes', tag: 'Materi & Rumus', status: 'Sedang Dipelajari',
+                    title: '3. Prinsip Archimedes & Plimsoll Mark',
+                    content: 'BUNYI HUKUM ARCHIMEDES:\n"Benda yang dicelupkan sebagian atau seluruhnya ke dalam zat cair akan mengalami gaya ke atas (Fa) yang besarnya sama dengan berat zat cair yang dipindahkan."\n\nRUMUS GAYA APUNG:\nFa = ρ_cair · g · V_celup\n\n3 KONDISI BENDA:\n1. Terapung: ρ_benda < ρ_cair (Fa = W, V_celup < V_total)\n2. Melayang: ρ_benda = ρ_cair (Fa = W)\n3. Tenggelam: ρ_benda > ρ_cair (Fa < W)\n\nPLIMSOLL MARK (Garis Muat Kapal):\nGaris khusus pada lambung kapal untuk memastikan batas aman muatan saat berlayar di air tawar vs air laut.',
+                    quiz: [
+                        {
+                            q: 'Sebuah kapal kargo berlayar dari air laut (ρ = 1.000 kg/m³) masuk ke muara sungai berair tawar tanpa mengubah muatannya. Kondisi kapal adalah...',
+                            options: [
+                                'Kapal sedikit terangkat karena air sungai tenang',
+                                'Kapal sedikit tenggelam lebih dalam karena massa jenis air tawar lebih kecil',
+                                'Kapal melayang di tengah air',
+                                'Posisi kapal tetap karena berat total sama'
+                            ],
+                            answer: 1,
+                            explanation: 'Karena massa jenis air tawar lebih kecil daripada air laut (ρ_tawar < ρ_laut), agar gaya apung (Fa = ρ·g·V) tetap sama untuk menahan berat kapal, volume bagian kapal yang tercelup (V_celup) harus bertambah (kapal tenggelam sedikit lebih dalam).'
+                        }
+                    ],
+                    updatedAt: 'Materi Lengkap PSL'
+                },
+                {
+                    id: 'fis-pascal', subject: 'fisika', scene3D: 'pascal', tag: 'Materi & Rumus', status: 'Sudah Menguasai',
+                    title: '4. Hukum Pascal & Sistem Rem Hidrolik',
+                    content: 'BUNYI HUKUM PASCAL:\n"Tekanan yang diberikan pada zat cair dalam ruang tertutup akan diteruskan ke segala arah dengan sama besar."\n\nRUMUS:\nP₁ = P₂  →  F₁ / A₁ = F₂ / A₂\n\nKEUNTUNGAN MEKANIS & BAHAYA "ANGIN PALSU":\n• Oli hidrolik bersifat inkompresibel (tidak dapat dimampatkan). \n• Jika ada gelembung udara ("angin palsu") di dalam selang rem, udara bersifat kompresibel sehingga gaya tekan pedal habis untuk memampatkan udara, menyebabkan rem blong!',
+                    quiz: [
+                        {
+                            q: 'Mengapa keberadaan gelembung udara ("angin palsu") pada selang rem hidrolik mobil sangat berbahaya dan menyebabkan rem blong?',
+                            options: [
+                                'Gelembung udara meningkatkan gesekan pipa',
+                                'Udara kompresibel sehingga gaya tekan pedal habis untuk memampatkan udara',
+                                'Massa jenis oli rem meningkat drastis',
+                                'Udara menyerap panas piringan rem'
+                            ],
+                            answer: 1,
+                            explanation: 'Udara dapat dimampatkan (kompresibel), sehingga saat pedal diinjak, udara menyerap tenaga tekan dan gagal meneruskan tekanan hidrolik secara penuh ke piringan rem.'
+                        }
+                    ],
+                    updatedAt: 'Materi Lengkap PSL'
+                },
+                {
+                    id: 'fis-gas', subject: 'fisika', scene3D: 'tekanan_gas', tag: 'Materi & Rumus', status: 'Sedang Dipelajari',
+                    title: '5. Tekanan Zat Gas & Hukum Boyle',
+                    content: 'HUBUNGAN KETINGGIAN DAN TEKANAN UDARA:\n• Setiap naik 100 meter dari permukaan laut, tekanan udara turun 1 cmHg.\n• Di Puncak Gunung atau di dalam kabin pesawat, tekanan udara luar sangat rendah.\n\nHUKUM BOYLE (Suhu Tetap):\nP₁ · V₁ = P₂ · V₂\n• Jika volume gas diperkecil (atau dibawa ke tempat bertekanan rendah), kantong kemasan keripik kentang akan menggelembung keras.',
+                    quiz: [
+                        {
+                            q: 'Rian membawa kemasan keripik kentang yang tertutup rapat dari pantai ke Puncak Dieng. Sesampainya di sana, kemasan menggembung keras. Penyebabnya adalah...',
+                            options: [
+                                'Suhu puncak sangat panas memuai',
+                                'Tekanan udara luar di puncak gunung lebih rendah daripada tekanan udara di dalam kemasan',
+                                'Ketinggian menambah jumlah molekul udara dalam kemasan',
+                                'Gesekan tas pendaki'
+                            ],
+                            answer: 1,
+                            explanation: 'Tekanan udara luar di dataran tinggi jauh lebih rendah dibandingkan tekanan udara yang terjebak di dalam kemasan saat di pantai, sehingga udara dalam kemasan mendesak keluar membuat kemasan menggembung.'
+                        }
+                    ],
+                    updatedAt: 'Materi Lengkap PSL'
+                },
+                {
+                    id: 'bio-ekskresi', subject: 'biologi', scene3D: 'ekskresi', tag: 'Anatomi & Sistem', status: 'Sedang Dipelajari',
+                    title: 'Sistem Ekskresi Manusia (Ginjal & Nefron)',
+                    content: 'ORGAN EKSKRESI:\n1. GINJAL: Unit penyaring darah terkecil adalah NEFRON.\n   • 3 Tahapan Pembentukan Urine:\n     a) Filtrasi (Glomerulus): Penyaringan darah menghasilkan Urine Primer.\n     b) Reabsorpsi (Tubulus Proksimal): Penyerapan kembali glukosa & zat berguna menghasilkan Urine Sekunder.\n     c) Augmentasi (Tubulus Distal): Penambahan zat sisa menghasilkan Urine Sesungguhnya.\n2. KULIT: Keringat (air + garam).\n3. PARU-PARU: CO₂ dan H₂O.\n4. HATI: Empedu & Urea.',
+                    quiz: [
+                        {
+                            q: 'Tahapan pembentukan urine di dalam ginjal yang bertugas menyerap kembali glukosa dan asam amino yang masih dibutuhkan tubuh terjadi di bagian...',
+                            options: ['Glomerulus', 'Tubulus Kontortus Proksimal', 'Lengkung Henle', 'Kandung Kemih'],
+                            answer: 1,
+                            explanation: 'Proses reabsorpsi (penyerapan kembali zat yang berguna bagi tubuh seperti glukosa dan asam amino) terjadi di tubulus kontortus proksimal.'
+                        }
+                    ],
+                    updatedAt: 'Materi Biologi'
+                },
+                {
+                    id: 'bio-sirkulasi', subject: 'biologi', scene3D: 'sirkulasi', tag: 'Anatomi & Sistem', status: 'Sedang Dipelajari',
+                    title: 'Sistem Sirkulasi Darah Manusia',
+                    content: '4 RUANG JANTUNG:\n• Serambi Kanan & Bilik Kanan: Berisi darah kotor (kaya CO₂).\n• Serambi Kiri & Bilik Kiri: Berisi darah bersih (kaya O₂).\n\nPEREDARAN DARAH GANDA:\n1. Kecil: Bilik Kanan → Arteri Pulmonalis → Paru-paru → Vena Pulmonalis → Serambi Kiri.\n2. Besar: Bilik Kiri → Aorta → Seluruh Tubuh → Vena Kava → Serambi Kanan.',
+                    quiz: [
+                        {
+                            q: 'Pembuluh darah yang mengalirkan darah kaya karbon dioksida dari jantung menuju paru-paru adalah...',
+                            options: ['Aorta', 'Vena Pulmonalis', 'Arteri Pulmonalis', 'Vena Kava Superior'],
+                            answer: 2,
+                            explanation: 'Arteri pulmonalis adalah satu-satunya arteri yang membawa darah kaya CO₂ dari bilik kanan jantung menuju paru-paru.'
+                        }
+                    ],
+                    updatedAt: 'Materi Biologi'
+                }
+            ],
+            todos: [
+                { id: 't-1', subject: 'fisika', text: 'PSL Tekanan Zat Padat & Analisis Sepatu Lari', done: true },
+                { id: 't-2', subject: 'fisika', text: 'LKPD & PSL Tekanan Hidrostatis dan Infus Medis', done: false },
+                { id: 't-3', subject: 'fisika', text: 'LKPD Hukum Archimedes & Plimsoll Mark Kapal', done: false },
+                { id: 't-4', subject: 'fisika', text: 'LKPD Hukum Pascal & Analisis Rem Blong', done: false },
+                { id: 't-5', subject: 'fisika', text: 'LKPD Tekanan Gas & Kemasan Keripik Dieng', done: false },
+                { id: 't-6', subject: 'biologi', text: 'Analisis 3 Tahap Nefron Ginjal', done: false },
+                { id: 't-7', subject: 'biologi', text: 'Hafalkan Jalur Peredaran Darah Besar & Kecil', done: false }
+            ]
+        };
+
+        // 3. STATE & STORAGE MANAGEMENT
+        let appData = { notes: [], todos: [] };
+        let currentSubject = 'all';
+        let currentStatusFilter = 'all';
+        let searchQuery = '';
+        let noteIdToDelete = null;
+        let currentSceneKey = 'pascal';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadData();
+            renderSidebar();
+            updateHeaderBanner();
+            renderNotes();
+            renderTodos();
+            updateStats();
+            setupSearchListeners();
+        });
+
+        window.onload = function() {
+            initThreeJS();
+            switch3DScene('pascal');
+            animateThreeJS();
+        };
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem('ruang_belajar_3d_ai_v1');
+                if (raw) {
+                    appData = JSON.parse(raw);
+                } else {
+                    appData = JSON.parse(JSON.stringify(BUILTIN_DATA));
+                    saveData();
+                }
+            } catch (e) {
+                appData = JSON.parse(JSON.stringify(BUILTIN_DATA));
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('ruang_belajar_3d_ai_v1', JSON.stringify(appData));
+                updateStats();
+                renderSidebar();
+            } catch (e) {
+                showToast('Gagal menyimpan data.', true);
+            }
+        }
+
+        // 4. THREE.JS 3D INTERACTIVE ENGINE
+        let scene, camera, renderer, raycaster, mouse;
+        let sceneGroup = new THREE.Group();
+        let clickableObjects = [];
+        let simState = { val1: 50, val2: 50, playing: true };
+        let clock = new THREE.Clock();
+
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let camTheta = 0.55;
+        let camPhi = 1.15;
+        let camRadius = 9.5;
+        let pointerDownPos = { x: 0, y: 0 };
+
+        function initThreeJS() {
+            const container = document.getElementById('threeCanvasContainer');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16);
+            scene.fog = new THREE.FogExp2(0x090d16, 0.032);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            dirLight.position.set(6, 10, 7);
+            scene.add(dirLight);
+
+            const rimLight = new THREE.PointLight(0x38bdf8, 0.7, 25);
+            rimLight.position.set(-6, 4, -6);
+            scene.add(rimLight);
+
+            const gridHelper = new THREE.GridHelper(16, 16, 0x1e293b, 0x0f172a);
+            gridHelper.position.y = -2.4;
+            scene.add(gridHelper);
+
+            scene.add(sceneGroup);
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            const dom = renderer.domElement;
+            dom.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (isDragging) {
+                    const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                    if (dist < 5) handleCanvasClick(e.clientX, e.clientY);
+                }
+                isDragging = false;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+                camTheta -= deltaX * 0.008;
+                camPhi = Math.max(0.25, Math.min(Math.PI - 0.25, camPhi - deltaY * 0.008));
+                updateCameraPosition();
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            dom.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                camRadius = Math.max(4.5, Math.min(18, camRadius + e.deltaY * 0.008));
+                updateCameraPosition();
+            }, { passive: false });
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function updateCameraPosition() {
+            if (!camera) return;
+            camera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+            camera.position.y = camRadius * Math.cos(camPhi);
+            camera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function reset3DCamera() {
+            camTheta = 0.55;
+            camPhi = 1.15;
+            camRadius = 9.5;
+            updateCameraPosition();
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('threeCanvasContainer');
+            if (!container || !renderer || !camera) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function handleCanvasClick(clientX, clientY) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(clickableObjects, true);
+
+            if (intersects.length > 0) {
+                let target = intersects[0].object;
+                while (target && !target.userData.partName) {
+                    target = target.parent;
+                }
+                if (target && target.userData.partName) {
+                    document.getElementById('clickedPartTitle').textContent = target.userData.partName;
+                    document.getElementById('clickedPartDesc').textContent = target.userData.partDesc;
+                    document.getElementById('objectClickBanner').classList.remove('hidden');
+                }
+            }
+        }
+
+        function registerPart(mesh, name, desc) {
+            mesh.userData = { partName: name, partDesc: desc };
+            clickableObjects.push(mesh);
+            return mesh;
+        }
+
+        // 5. PEMBANGUN SIMULASI 3D
+        let dynamicRefs = {};
+
+        function clearScene3D() {
+            while (sceneGroup.children.length > 0) {
+                sceneGroup.remove(sceneGroup.children[0]);
+            }
+            clickableObjects = [];
+            dynamicRefs = {};
+            document.getElementById('objectClickBanner').classList.add('hidden');
+        }
+
+        function switch3DScene(key) {
+            currentSceneKey = key;
+            document.getElementById('quick3DSelector').value = key;
+            clearScene3D();
+            simState = { val1: 50, val2: 50, playing: true };
+
+            const controlsEl = document.getElementById('simControlsContainer');
+            const titleEl = document.getElementById('simTitle');
+            const catEl = document.getElementById('simCategoryTag');
+            const expEl = document.getElementById('simExplanation');
+            const badgeEl = document.getElementById('active3DBadge');
+
+            const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.25, roughness: 0.1 });
+            const waterMat = new THREE.MeshPhongMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.65, shininess: 90 });
+
+            if (key === 'pascal') {
+                catEl.textContent = 'Simulasi Fisika 3D';
+                titleEl.textContent = 'Prinsip Pascal (Dongkrak Hidrolik)';
+                badgeEl.textContent = 'Hukum Pascal';
+                expEl.textContent = 'Gaya kecil (F₁) pada penampang A₁ menghasilkan tekanan diteruskan ke penampang A₂ untuk mengangkat beban mobil.';
+
+                const baseFluid = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.8, 1.4), waterMat);
+                baseFluid.position.y = -1.6;
+                registerPart(baseFluid, 'Fluida Oli Rem', 'Zat cair dalam ruang tertutup meneruskan tekanan sama besar (P₁ = P₂).');
+                sceneGroup.add(baseFluid);
+
+                const leftFluid = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.2, 24), waterMat);
+                leftFluid.position.set(-1.7, -0.3, 0);
+                sceneGroup.add(leftFluid);
+
+                const rightFluid = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 1.8, 32), waterMat);
+                rightFluid.position.set(1.3, -0.5, 0);
+                sceneGroup.add(rightFluid);
+
+                const piston1 = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.3, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6 }));
+                piston1.position.set(-1.7, 0.9, 0);
+                registerPart(piston1, 'Silinder Master (A₁)', 'Tempat gaya input F₁ diberikan.');
+                sceneGroup.add(piston1);
+
+                const piston2 = new THREE.Mesh(new THREE.CylinderGeometry(1.14, 1.14, 0.3, 32), new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.6 }));
+                piston2.position.set(1.3, 0.5, 0);
+                registerPart(piston2, 'Silinder Output (A₂)', 'Luas penampang besar melipatgandakan gaya angkat F₂.');
+                sceneGroup.add(piston2);
+
+                const loadBox = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 1.2), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+                loadBox.position.set(1.3, 1.1, 0);
+                registerPart(loadBox, 'Beban Mobil', 'Terangkat naik dengan mudah.');
+                sceneGroup.add(loadBox);
+
+                dynamicRefs = { leftFluid, rightFluid, piston1, piston2, loadBox };
+                controlsEl.innerHTML = `
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span>Gaya Input (F₁)</span>
+                        <span id="pascalForceLabel" class="text-amber-500">50 N → F₂ = 250 N</span>
+                    </div>
+                    <input type="range" min="10" max="100" value="50" oninput="updatePascal(this.value)" class="w-full accent-indigo-600 cursor-pointer">
+                `;
+                updatePascal(50);
+
+            } else if (key === 'archimedes') {
+                catEl.textContent = 'Simulasi Fisika 3D';
+                titleEl.textContent = 'Archimedes & Kapal Selam (Ballast Tank)';
+                badgeEl.textContent = 'Hukum Archimedes';
+                expEl.textContent = 'Atur massa jenis benda untuk mengamati kondisi Terapung, Melayang, atau Tenggelam.';
+
+                const tank = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.6, 3.2), glassMat);
+                tank.position.y = -0.3;
+                sceneGroup.add(tank);
+
+                const water = new THREE.Mesh(new THREE.BoxGeometry(4.1, 2.8, 3.1), waterMat);
+                water.position.y = -0.65;
+                registerPart(water, 'Air Laut (ρ = 1000 kg/m³)', 'Memberikan gaya ke atas (Fa = ρ·g·V).');
+                sceneGroup.add(water);
+
+                const block = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+                block.position.y = 0.6;
+                registerPart(block, 'Kapal Selam / Benda', 'Posisi bergantung massa jenis rata-rata.');
+                sceneGroup.add(block);
+
+                dynamicRefs = { block };
+                controlsEl.innerHTML = `
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span>Massa Jenis (ρ)</span>
+                        <span id="archLabel" class="text-cyan-500">600 kg/m³ (Terapung)</span>
+                    </div>
+                    <input type="range" min="300" max="1600" step="50" value="600" oninput="updateArchimedes(this.value)" class="w-full accent-cyan-500 cursor-pointer">
+                `;
+                updateArchimedes(600);
+
+            } else if (key === 'hidrostatis') {
+                catEl.textContent = 'Simulasi Fisika 3D';
+                titleEl.textContent = 'Tekanan Hidrostatis & Kedalaman';
+                badgeEl.textContent = 'Tekanan Hidrostatis';
+                expEl.textContent = 'Ph = ρ·g·h. Semakin dalam posisi lubang, pancaran air semakin kuat dan jauh.';
+
+                const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3.8, 32), waterMat);
+                cylinder.position.set(-1.2, -0.3, 0);
+                registerPart(cylinder, 'Tabung Air', 'Tekanan hidrostatis bertambah seiring kedalaman.');
+                sceneGroup.add(cylinder);
+
+                controlsEl.innerHTML = `
+                    <div class="text-xs space-y-1">
+                        <div class="flex justify-between"><span>Lubang Atas (h = 0,5m):</span><b class="text-sky-400">5.000 Pa</b></div>
+                        <div class="flex justify-between"><span>Lubang Bawah (h = 2,5m):</span><b class="text-indigo-400">25.000 Pa</b></div>
+                    </div>
+                `;
+
+            } else if (key === 'tekanan_padat') {
+                catEl.textContent = 'Simulasi Fisika 3D';
+                titleEl.textContent = 'Tekanan Zat Padat (P = F / A)';
+                badgeEl.textContent = 'Tekanan Zat Padat';
+                expEl.textContent = 'Bidang tekan kecil (A kecil) menghasilkan tekanan besar (P besar).';
+
+                const sponge = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.0, 2.4), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+                sponge.position.y = -1.4;
+                sceneGroup.add(sponge);
+
+                const flatBlock = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.7, 1.2), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
+                flatBlock.position.set(-1.3, -0.6, 0);
+                registerPart(flatBlock, 'Posisi Tidur (A Besar)', 'Tekanan kecil.');
+                sceneGroup.add(flatBlock);
+
+                const tallBlock = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.0, 1.2), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+                tallBlock.position.set(1.4, -0.25, 0);
+                registerPart(tallBlock, 'Posisi Tegak (A Kecil)', 'Tekanan besar.');
+                sceneGroup.add(tallBlock);
+
+                controlsEl.innerHTML = `<p class="text-xs text-slate-300">P = F / A. Luas kecil membuat tekanan menancap lebih dalam.</p>`;
+
+            } else if (key === 'tekanan_gas') {
+                catEl.textContent = 'Simulasi Fisika 3D';
+                titleEl.textContent = 'Tekanan Gas & Hukum Boyle';
+                badgeEl.textContent = 'Hukum Boyle';
+                expEl.textContent = 'P₁·V₁ = P₂·V₂. Perkecil volume, tekanan gas meningkat.';
+
+                const chamber = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.6, 32), glassMat);
+                chamber.position.y = -0.2;
+                sceneGroup.add(chamber);
+
+                const piston = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.48, 0.25, 32), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+                piston.position.y = 1.4;
+                sceneGroup.add(piston);
+
+                const particles = [];
+                const pGeo = new THREE.SphereGeometry(0.11, 12, 12);
+                const pMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+                for (let i = 0; i < 28; i++) {
+                    const p = new THREE.Mesh(pGeo, pMat);
+                    p.position.set((Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 2.6 - 0.3, (Math.random() - 0.5) * 2.2);
+                    p.userData.vel = new THREE.Vector3((Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.06);
+                    sceneGroup.add(p);
+                    particles.push(p);
+                }
+
+                dynamicRefs = { piston, particles, maxY: 1.4 };
+                controlsEl.innerHTML = `
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span>Volume Tabung</span>
+                        <span id="gasLabel" class="text-amber-500">100% → P = 1,0 atm</span>
+                    </div>
+                    <input type="range" min="40" max="100" value="100" oninput="updateGas(this.value)" class="w-full accent-amber-500 cursor-pointer">
+                `;
+
+            } else if (key === 'sirkulasi') {
+                catEl.textContent = 'Anatomi Biologi 3D';
+                titleEl.textContent = 'Sistem Sirkulasi Darah (Jantung 4 Ruang)';
+                badgeEl.textContent = 'Sistem Sirkulasi';
+                expEl.textContent = 'Jantung memompa darah kaya O₂ dan CO₂ melalui peredaran darah besar & kecil.';
+
+                const heartGroup = new THREE.Group();
+                const ra = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 24), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+                ra.position.set(-0.75, 0.65, 0);
+                registerPart(ra, 'Serambi Kanan', 'Terima darah kotor (CO₂).');
+                heartGroup.add(ra);
+
+                const rv = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.5, 24), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+                rv.rotation.z = Math.PI;
+                rv.position.set(-0.65, -0.55, 0);
+                registerPart(rv, 'Bilik Kanan', 'Pompa ke paru-paru.');
+                heartGroup.add(rv);
+
+                const la = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 24), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+                la.position.set(0.75, 0.65, 0);
+                registerPart(la, 'Serambi Kiri', 'Terima darah bersih (O₂).');
+                heartGroup.add(la);
+
+                const lv = new THREE.Mesh(new THREE.ConeGeometry(0.92, 1.65, 24), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+                lv.rotation.z = Math.PI;
+                lv.position.set(0.65, -0.6, 0);
+                registerPart(lv, 'Bilik Kiri (Otot Tebal)', 'Pompa ke seluruh tubuh.');
+                heartGroup.add(lv);
+
+                sceneGroup.add(heartGroup);
+                dynamicRefs = { heartGroup };
+
+                controlsEl.innerHTML = `<p class="text-xs text-slate-300">Model jantung 4 ruang berdetak otomatis.</p>`;
+            } else {
+                catEl.textContent = 'Model Simulasi 3D';
+                titleEl.textContent = 'Laboratorium Virtual 3D';
+                badgeEl.textContent = 'Simulasi Utama';
+                expEl.textContent = 'Gunakan menu pilihan di atas untuk mengganti model 3D interaktif.';
+                controlsEl.innerHTML = `<p class="text-xs text-slate-300">Pilih modul 3D sesuai bab pelajaran.</p>`;
+            }
+        }
+
+        function updatePascal(val) {
+            const f1 = Number(val);
+            const f2 = f1 * 5;
+            document.getElementById('pascalForceLabel').textContent = `${f1} N → F₂ = ${f2} N`;
+            const offset = (f1 - 50) * 0.008;
+            if (dynamicRefs.piston1) {
+                dynamicRefs.piston1.position.y = 0.9 - offset * 2.5;
+                dynamicRefs.piston2.position.y = 0.5 + offset * 0.6;
+                dynamicRefs.loadBox.position.y = 1.1 + offset * 0.6;
+            }
+        }
+
+        function updateArchimedes(val) {
+            const rho = Number(val);
+            let status = 'Melayang';
+            let targetY = -0.6;
+            if (rho < 1000) { status = 'Terapung'; targetY = 0.7 - (rho / 1000) * 0.9; }
+            else if (rho > 1000) { status = 'Tenggelam'; targetY = -1.42; }
+            document.getElementById('archLabel').textContent = `${rho} kg/m³ (${status})`;
+            if (dynamicRefs.block) dynamicRefs.block.position.y = targetY;
+        }
+
+        function updateGas(val) {
+            const vol = Number(val);
+            const pressure = (100 / vol).toFixed(2);
+            document.getElementById('gasLabel').textContent = `${vol}% → P = ${pressure} atm`;
+            const newY = -1.8 + (vol / 100) * 3.2;
+            if (dynamicRefs.piston) {
+                dynamicRefs.piston.position.y = newY;
+                dynamicRefs.maxY = newY - 0.2;
+            }
+        }
+
+        function animateThreeJS() {
+            requestAnimationFrame(animateThreeJS);
+            const t = clock.getElapsedTime();
+
+            if (currentSceneKey === 'tekanan_gas' && dynamicRefs.particles) {
+                const topLimit = dynamicRefs.maxY || 1.2;
+                dynamicRefs.particles.forEach(p => {
+                    p.position.add(p.userData.vel);
+                    if (Math.abs(p.position.x) > 1.1) p.userData.vel.x *= -1;
+                    if (Math.abs(p.position.z) > 1.1) p.userData.vel.z *= -1;
+                    if (p.position.y < -1.8) { p.position.y = -1.8; p.userData.vel.y *= -1; }
+                    if (p.position.y > topLimit) { p.position.y = topLimit; p.userData.vel.y *= -1; }
+                });
+            } else if (currentSceneKey === 'sirkulasi' && dynamicRefs.heartGroup) {
+                const beat = 1 + Math.sin(t * 5) * 0.08;
+                dynamicRefs.heartGroup.scale.set(beat, beat, beat);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function openMatchingNote() {
+            const match = appData.notes.find(n => n.scene3D === currentSceneKey);
+            if (match) openReadModal(match.id);
+            else showToast('Pilih bab terkait pada daftar materi.');
+        }
+
+        // 6. INTEGRASI AI TUTOR (GEMINI API)
+        function openAIChatModal() {
+            document.getElementById('aiChatModal').classList.remove('hidden');
+            document.getElementById('aiChatModal').classList.add('flex');
+            document.getElementById('aiChatInput').focus();
+        }
+        function closeAIChatModal() {
+            document.getElementById('aiChatModal').classList.add('hidden');
+            document.getElementById('aiChatModal').classList.remove('flex');
+        }
+
+        function sendQuickPrompt(text) {
+            document.getElementById('aiChatInput').value = text;
+            handleAIChatSubmit(new Event('submit'));
+        }
+
+        function askAITutorAboutCurrentScene() {
+            openAIChatModal();
+            let promptText = `Tolong jelaskan secara mendalam dan mudah dipahami materi mengenai simulasi ${currentSceneKey} yang sedang aku pelajari di web ini!`;
+            sendQuickPrompt(promptText);
+        }
+
+        async function handleAIChatSubmit(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('aiChatInput');
+            const message = inputEl.value.trim();
+            if (!message) return;
+
+            const chatMessages = document.getElementById('aiChatMessages');
+            
+            // Append User Message
+            chatMessages.innerHTML += `
+                <div class="flex items-start justify-end gap-3 fade-in">
+                    <div class="bg-indigo-600 text-white p-3.5 rounded-2xl rounded-tr-xs text-sm max-w-lg leading-relaxed shadow-xs">
+                        ${escapeHTML(message)}
+                    </div>
+                    <div class="w-8 h-8 rounded-lg bg-slate-700 text-white flex items-center justify-center shrink-0">
+                        <i class="ph-bold ph-user"></i>
+                    </div>
+                </div>
+            `;
+            inputEl.value = '';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Loading AI Bubble
+            const loadingId = 'ai-load-' + Date.now();
+            chatMessages.innerHTML += `
+                <div id="${loadingId}" class="flex items-start gap-3 fade-in">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                        <i class="ph-bold ph-robot animate-spin"></i>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3.5 rounded-2xl rounded-tl-xs text-sm text-slate-500 italic shadow-xs">
+                        AI Tutor sedang berpikir...
+                    </div>
+                </div>
+            `;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const systemPrompt = "Bertindaklah sebagai AI Tutor belajar yang sangat ramah, pintar, dan menguasai seluruh materi sekolah tingkat SMP/SMA terutama Fisika, Biologi, Matematika, B. Inggris, dan B. Indonesia. Jelaskan dengan runtut, mudah dipahami, gunakan format poin-poin atau rumus yang rapi.";
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ role: 'user', parts: [{ text: message }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+
+                let response = null;
+                for (let i = 0; i < 3; i++) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (response.ok) break;
+                    } catch (err) {
+                        await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+                    }
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                let aiReply = "Maaf, terjadi kesalahan saat menghubungi AI Tutor. Silakan coba tanyakan kembali.";
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    aiReply = candidate.content.parts[0].text;
+                }
+
+                // Remove loading and append AI response
+                document.getElementById(loadingId).remove();
+                chatMessages.innerHTML += `
+                    <div class="flex items-start gap-3 fade-in">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                            <i class="ph-bold ph-robot"></i>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3.5 rounded-2xl rounded-tl-xs text-sm max-w-xl leading-relaxed whitespace-pre-wrap shadow-xs">
+                            ${escapeHTML(aiReply)}
+                        </div>
+                    </div>
+                `;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                chatMessages.innerHTML += `
+                    <div class="flex items-start gap-3 fade-in">
+                        <div class="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0">
+                            <i class="ph-bold ph-warning"></i>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3.5 rounded-2xl rounded-tl-xs text-sm text-rose-500 shadow-xs">
+                            Gagal terhubung dengan server AI. Periksa koneksi internetmu.
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // 7. UPDATE ISI WEB INSTAN (AI PATCHER)
+        function openUpdateEngineModal() {
+            document.getElementById('updateEngineModal').classList.remove('hidden');
+            document.getElementById('updateEngineModal').classList.add('flex');
+        }
+        function closeUpdateEngineModal() {
+            document.getElementById('updateEngineModal').classList.add('hidden');
+            document.getElementById('updateEngineModal').classList.remove('flex');
+        }
+        function applyContentPatch() {
+            const raw = document.getElementById('patchJsonInput').value.trim();
+            if (!raw) return showToast('Tempel kode paket JSON terlebih dahulu.', true);
+            try {
+                const patch = JSON.parse(raw);
+                let addedCount = 0;
+                if (Array.isArray(patch.notes)) {
+                    patch.notes.forEach(item => {
+                        if (item.title && item.content) {
+                            appData.notes.unshift({
+                                id: 'note-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                                subject: item.subject || 'fisika',
+                                scene3D: item.scene3D || '',
+                                tag: item.tag || 'Materi Baru',
+                                status: item.status || 'Sedang Dipelajari',
+                                title: item.title,
+                                content: item.content,
+                                quiz: item.quiz || [],
+                                updatedAt: 'Update Terbaru'
+                            });
+                            addedCount++;
+                        }
+                    });
+                }
+                if (addedCount > 0) {
+                    saveData();
+                    renderNotes();
+                    renderTodos();
+                    document.getElementById('patchJsonInput').value = '';
+                    closeUpdateEngineModal();
+                    showToast(`Berhasil menambahkan ${addedCount} item baru!`);
+                } else {
+                    showToast('Format JSON tidak valid.', true);
+                }
+            } catch (err) {
+                showToast('Kesalahan format JSON.', true);
+            }
+        }
+
+        function resetToLatestBuiltIn() {
+            appData = JSON.parse(JSON.stringify(BUILTIN_DATA));
+            saveData();
+            renderNotes();
+            renderTodos();
+            closeUpdateEngineModal();
+            showToast('Materi bawaan berhasil dimuat ulang!');
+        }
+
+        // 8. RENDERING UI
+        function initTheme() {
+            const savedTheme = localStorage.getItem('ruang_belajar_theme');
+            if (savedTheme === 'light') {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('themeIcon').className = 'ph ph-moon text-lg';
+            } else {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').className = 'ph ph-sun text-lg text-amber-400';
+            }
+            document.getElementById('themeToggle').addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('ruang_belajar_theme', isDark ? 'dark' : 'light');
+                document.getElementById('themeIcon').className = isDark ? 'ph ph-sun text-lg text-amber-400' : 'ph ph-moon text-lg';
+            });
+        }
+
+        function renderSidebar() {
+            const nav = document.getElementById('subjectNav');
+            nav.innerHTML = Object.values(SUBJECTS).map(sub => {
+                const isActive = currentSubject === sub.id;
+                const count = sub.id === 'all' ? appData.notes.length : appData.notes.filter(n => n.subject === sub.id).length;
+                return `
+                    <button onclick="selectSubject('${sub.id}')" 
+                        class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                            isActive ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800/80'
+                        }">
+                        <div class="flex items-center gap-3">
+                            <i class="ph-bold ${sub.icon} text-lg ${isActive ? 'text-white' : 'text-slate-400'}"></i>
+                            <span>${sub.name}</span>
+                        </div>
+                        <span class="text-xs px-2 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectSubject(subjectId) {
+            currentSubject = subjectId;
+            renderSidebar();
+            updateHeaderBanner();
+            renderNotes();
+            renderTodos();
+            updateStats();
+
+            if (subjectId === 'biologi') switch3DScene('sirkulasi');
+            else if (subjectId === 'fisika') switch3DScene('pascal');
+
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                toggleMobileSidebar();
+            }
+        }
+
+        function toggleMobileSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.toggle('hidden');
+        }
+        document.getElementById('mobileMenuBtn').addEventListener('click', toggleMobileSidebar);
+
+        function updateHeaderBanner() {
+            const sub = SUBJECTS[currentSubject];
+            document.getElementById('subjectHeader').className = `rounded-2xl p-6 text-white shadow-lg transition-all duration-300 relative overflow-hidden bg-gradient-to-r ${sub.gradient}`;
+            document.getElementById('headerTitle').textContent = sub.id === 'all' ? 'Lab 3D & AI Tutor' : sub.name;
+            document.getElementById('headerSubtitle').textContent = sub.id === 'all' ? 'Dashboard Utama' : 'Mata Pelajaran';
+            document.getElementById('headerDesc').textContent = sub.desc;
+            document.getElementById('headerBgIcon').className = `ph-fill ${sub.icon} text-[160px]`;
+            document.getElementById('headerBadgeIcon').className = `ph-bold ${sub.icon}`;
+
+            const todoSelect = document.getElementById('todoSubjectSelect');
+            if (currentSubject === 'all') todoSelect.classList.remove('hidden');
+            else { todoSelect.classList.add('hidden'); todoSelect.value = currentSubject; }
+        }
+
+        function setupSearchListeners() {
+            const handleSearch = (e) => {
+                searchQuery = e.target.value.toLowerCase().trim();
+                document.getElementById('searchInputDesktop').value = e.target.value;
+                document.getElementById('searchInputMobile').value = e.target.value;
+                renderNotes();
+                renderTodos();
+            };
+            document.getElementById('searchInputDesktop').addEventListener('input', handleSearch);
+            document.getElementById('searchInputMobile').addEventListener('input', handleSearch);
+        }
+
+        function setStatusFilter(status) {
+            currentStatusFilter = status;
+            document.querySelectorAll('.status-pill').forEach(btn => {
+                btn.className = btn.dataset.status === status
+                    ? 'status-pill active px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-indigo-600 text-white'
+                    : 'status-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+            });
+            renderNotes();
+        }
+
+        function getStatusBadgeStyle(status) {
+            if (status === 'Sudah Menguasai') return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300';
+            if (status === 'Sedang Dipelajari') return 'bg-amber-500/15 text-amber-600 dark:text-amber-300';
+            return 'bg-rose-500/15 text-rose-600 dark:text-rose-300';
+        }
+
+        function renderNotes() {
+            const grid = document.getElementById('notesGrid');
+            const emptyState = document.getElementById('emptyNotesState');
+            const selectedTag = document.getElementById('tagFilter').value;
+
+            const filtered = appData.notes.filter(note => {
+                const matchSubject = currentSubject === 'all' || note.subject === currentSubject;
+                const matchStatus = currentStatusFilter === 'all' || note.status === currentStatusFilter;
+                const matchTag = selectedTag === 'all' || note.tag === selectedTag;
+                const matchSearch = !searchQuery || note.title.toLowerCase().includes(searchQuery) || note.content.toLowerCase().includes(searchQuery);
+                return matchSubject && matchStatus && matchTag && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(note => {
+                const sub = SUBJECTS[note.subject] || SUBJECTS.fisika;
+                const statusStyle = getStatusBadgeStyle(note.status);
+                const hasQuiz = note.quiz && note.quiz.length > 0;
+
+                return `
+                    <article onclick="openReadModal('${note.id}')" class="group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3.5 fade-in">
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg ${sub.badgeBg}">
+                                    <i class="ph-bold ${sub.icon}"></i> ${sub.name}
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    ${hasQuiz ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-500">Ada Kuis PSL</span>' : ''}
+                                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${statusStyle}">${note.status}</span>
+                                </div>
+                            </div>
+
+                            <h3 class="font-display font-bold text-base text-slate-900 dark:text-white group-hover:text-indigo-500 transition line-clamp-2">
+                                ${escapeHTML(note.title)}
+                            </h3>
+
+                            <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed whitespace-pre-line">
+                                ${escapeHTML(note.content)}
+                            </p>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-1.5">
+                                ${note.scene3D ? `
+                                    <button onclick="event.stopPropagation(); switch3DScene('${note.scene3D}'); document.getElementById('threeCanvasContainer').scrollIntoView({behavior:'smooth'});" 
+                                        class="inline-flex items-center gap-1 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-600 dark:text-cyan-400 font-bold px-2.5 py-1 rounded-lg transition">
+                                        <i class="ph-bold ph-cube"></i> Lihat 3D
+                                    </button>
+                                ` : `
+                                    <span class="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-md font-medium">#${escapeHTML(note.tag)}</span>
+                                `}
+                            </div>
+                            <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                                <button onclick="openNoteModal('${note.id}')" title="Edit" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-500 transition">
+                                    <i class="ph-bold ph-pencil-simple text-sm"></i>
+                                </button>
+                                <button onclick="askDeleteNote('${note.id}')" title="Hapus" class="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-500 transition">
+                                    <i class="ph-bold ph-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function openNoteModal(noteId = null) {
+            const modal = document.getElementById('noteModal');
+            document.getElementById('noteForm').reset();
+
+            if (noteId) {
+                const note = appData.notes.find(n => n.id === noteId);
+                if (!note) return;
+                document.getElementById('noteModalTitle').textContent = 'Edit Materi';
+                document.getElementById('noteId').value = note.id;
+                document.getElementById('noteSubject').value = note.subject;
+                document.getElementById('noteScene3D').value = note.scene3D || '';
+                document.getElementById('noteTag').value = note.tag;
+                document.getElementById('noteTitle').value = note.title;
+                document.getElementById('noteContent').value = note.content;
+                const radio = document.querySelector(`input[name="noteStatus"][value="${note.status}"]`);
+                if (radio) radio.checked = true;
+            } else {
+                document.getElementById('noteModalTitle').textContent = 'Tambah Catatan Baru';
+                document.getElementById('noteId').value = '';
+                if (currentSubject !== 'all') document.getElementById('noteSubject').value = currentSubject;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeNoteModal() {
+            document.getElementById('noteModal').classList.add('hidden');
+            document.getElementById('noteModal').classList.remove('flex');
+        }
+
+        function saveNote(e) {
+            e.preventDefault();
+            const id = document.getElementById('noteId').value;
+            const subject = document.getElementById('noteSubject').value;
+            const scene3D = document.getElementById('noteScene3D').value;
+            const tag = document.getElementById('noteTag').value;
+            const title = document.getElementById('noteTitle').value.trim();
+            const content = document.getElementById('noteContent').value.trim();
+            const status = document.querySelector('input[name="noteStatus"]:checked').value;
+            const now = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+            if (id) {
+                const idx = appData.notes.findIndex(n => n.id === id);
+                if (idx !== -1) {
+                    appData.notes[idx] = { ...appData.notes[idx], subject, scene3D, tag, title, content, status, updatedAt: `Diubah ${now}` };
+                    showToast('Materi diperbarui!');
+                }
+            } else {
+                appData.notes.unshift({
+                    id: 'note-' + Date.now(), subject, scene3D, tag, title, content, status, updatedAt: `Ditambah ${now}`, quiz: []
+                });
+                showToast('Materi baru disimpan!');
+            }
+
+            saveData();
+            closeNoteModal();
+            renderNotes();
+        }
+
+        function openReadModal(noteId) {
+            const note = appData.notes.find(n => n.id === noteId);
+            if (!note) return;
+
+            const sub = SUBJECTS[note.subject] || SUBJECTS.fisika;
+            document.getElementById('readBadges').innerHTML = `
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-lg ${sub.badgeBg}">
+                    <i class="ph-bold ${sub.icon}"></i> ${sub.name}
+                </span>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${getStatusBadgeStyle(note.status)}">${note.status}</span>
+            `;
+            document.getElementById('readTitle').textContent = note.title;
+            document.getElementById('readDate').textContent = note.updatedAt || '';
+            document.getElementById('readContent').textContent = note.content;
+
+            const launchBtn = document.getElementById('readLaunch3DBtn');
+            if (note.scene3D) {
+                launchBtn.classList.remove('hidden');
+                launchBtn.onclick = () => {
+                    closeReadModal();
+                    switch3DScene(note.scene3D);
+                    document.getElementById('threeCanvasContainer').scrollIntoView({ behavior: 'smooth' });
+                };
+            } else {
+                launchBtn.classList.add('hidden');
+            }
+
+            const quizContainer = document.getElementById('quizSectionContainer');
+            const quizBox = document.getElementById('quizContentBox');
+            if (note.quiz && note.quiz.length > 0) {
+                quizContainer.classList.remove('hidden');
+                quizBox.innerHTML = note.quiz.map((qObj, qIdx) => `
+                    <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
+                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">${qIdx + 1}. ${escapeHTML(qObj.q)}</p>
+                        <div class="space-y-2">
+                            ${qObj.options.map((opt, optIdx) => `
+                                <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-indigo-500 transition text-xs sm:text-sm">
+                                    <input type="radio" name="quiz_${noteId}_${qIdx}" value="${optIdx}" class="accent-indigo-600">
+                                    <span>${escapeHTML(opt)}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                        <button onclick="checkQuizAnswer('${noteId}', ${qIdx})" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition">
+                            Cek Jawaban
+                        </button>
+                        <div id="quizResult_${noteId}_${qIdx}" class="hidden mt-2 p-3 rounded-lg text-xs leading-relaxed"></div>
+                    </div>
+                `).join('');
+            } else {
+                quizContainer.classList.add('hidden');
+            }
+
+            document.getElementById('readEditBtn').onclick = () => { closeReadModal(); openNoteModal(note.id); };
+            document.getElementById('readDeleteBtn').onclick = () => { closeReadModal(); askDeleteNote(note.id); };
+
+            const modal = document.getElementById('readModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function checkQuizAnswer(noteId, qIdx) {
+            const note = appData.notes.find(n => n.id === noteId);
+            if (!note || !note.quiz || !note.quiz[qIdx]) return;
+            const qObj = note.quiz[qIdx];
+            const selected = document.querySelector(`input[name="quiz_${noteId}_${qIdx}"]:checked`);
+            const resBox = document.getElementById(`quizResult_${noteId}_${qIdx}`);
+            resBox.classList.remove('hidden');
+
+            if (!selected) {
+                resBox.className = 'mt-2 p-3 rounded-lg text-xs bg-amber-500/15 text-amber-600 dark:text-amber-300';
+                resBox.textContent = 'Pilih salah satu jawaban terlebih dahulu!';
+                return;
+            }
+
+            const val = Number(selected.value);
+            if (val === qObj.answer) {
+                resBox.className = 'mt-2 p-3 rounded-lg text-xs bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 space-y-1';
+                resBox.innerHTML = `<b>Benar!</b><br>${escapeHTML(qObj.explanation)}`;
+            } else {
+                resBox.className = 'mt-2 p-3 rounded-lg text-xs bg-rose-500/15 text-rose-600 dark:text-rose-300 space-y-1';
+                resBox.innerHTML = `<b>Kurang tepat.</b> Jawaban yang benar adalah opsi ke-${qObj.answer + 1}.<br>${escapeHTML(qObj.explanation)}`;
+            }
+        }
+
+        function closeReadModal() {
+            document.getElementById('readModal').classList.add('hidden');
+            document.getElementById('readModal').classList.remove('flex');
+        }
+
+        function askDeleteNote(noteId) {
+            noteIdToDelete = noteId;
+            document.getElementById('confirmModal').classList.remove('hidden');
+            document.getElementById('confirmModal').classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            noteIdToDelete = null;
+            document.getElementById('confirmModal').classList.add('hidden');
+            document.getElementById('confirmModal').classList.remove('flex');
+        }
+
+        document.getElementById('confirmDeleteAction').addEventListener('click', () => {
+            if (noteIdToDelete) {
+                appData.notes = appData.notes.filter(n => n.id !== noteIdToDelete);
+                saveData();
+                renderNotes();
+                showToast('Materi dihapus.');
+            }
+            closeConfirmModal();
+        });
+
+        // LKPD & PSL RENDERING
+        function renderTodos() {
+            const list = document.getElementById('todoList');
+            const empty = document.getElementById('emptyTodoState');
+            const badge = document.getElementById('todoCounterBadge');
+
+            const filtered = appData.todos.filter(t => {
+                const matchSub = currentSubject === 'all' || t.subject === currentSubject;
+                const matchSearch = !searchQuery || t.text.toLowerCase().includes(searchQuery);
+                return matchSub && matchSearch;
+            });
+
+            const doneCount = filtered.filter(t => t.done).length;
+            badge.textContent = `${doneCount}/${filtered.length} Selesai`;
+
+            if (filtered.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            list.innerHTML = filtered.map(todo => {
+                const sub = SUBJECTS[todo.subject] || SUBJECTS.fisika;
+                return `
+                    <li class="flex items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 group transition">
+                        <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
+                            <input type="checkbox" ${todo.done ? 'checked' : ''} onchange="toggleTodo('${todo.id}')" 
+                                class="mt-0.5 w-4 h-4 rounded accent-emerald-500 cursor-pointer shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-semibold leading-snug break-words ${todo.done ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200'}">
+                                    ${escapeHTML(todo.text)}
+                                </p>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${todo.done ? 'bg-emerald-500/15 text-emerald-500' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'}">
+                                        ${todo.done ? 'Selesai' : 'Belum'}
+                                    </span>
+                                    <span class="text-[10px] text-slate-400">${sub.name}</span>
+                                </div>
+                            </div>
+                        </label>
+                        <button onclick="deleteTodo('${todo.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition">
+                            <i class="ph-bold ph-x text-xs"></i>
+                        </button>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        function addTodo(e) {
+            e.preventDefault();
+            const input = document.getElementById('todoInput');
+            const text = input.value.trim();
+            if (!text) return;
+            const subject = currentSubject === 'all' ? document.getElementById('todoSubjectSelect').value : currentSubject;
+            appData.todos.unshift({ id: 'todo-' + Date.now(), subject, text, done: false });
+            input.value = '';
+            saveData();
+            renderTodos();
+            showToast('Tugas ditambahkan!');
+        }
+
+        function toggleTodo(id) {
+            const todo = appData.todos.find(t => t.id === id);
+            if (todo) {
+                todo.done = !todo.done;
+                saveData();
+                renderTodos();
+            }
+        }
+
+        function deleteTodo(id) {
+            appData.todos = appData.todos.filter(t => t.id !== id);
+            saveData();
+            renderTodos();
+        }
+
+        function updateStats() {
+            const notesScope = currentSubject === 'all' ? appData.notes : appData.notes.filter(n => n.subject === currentSubject);
+            const assignedScope = (currentSubject === 'all' ? appData.todos : appData.todos.filter(t => t.subject === currentSubject)).filter(t => !t.done);
+
+            document.getElementById('statTotalNotes').textContent = notesScope.length;
+            document.getElementById('statTotalTodos').textContent = assignedScope.length;
+
+            const total = appData.notes.length || 1;
+            const mastered = appData.notes.filter(n => n.status === 'Sudah Menguasai').length;
+            const learning = appData.notes.filter(n => n.status === 'Sedang Dipelajari').length;
+            const notYet = appData.notes.filter(n => n.status === 'Belum Paham').length;
+
+            document.getElementById('progressStats').innerHTML = `
+                <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                        <span class="text-emerald-500">Menguasai</span>
+                        <span>${mastered} (${Math.round(mastered/total*100)}%)</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-500 rounded-full" style="width: ${mastered/total*100}%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                        <span class="text-amber-500">Dipelajari</span>
+                        <span>${learning} (${Math.round(learning/total*100)}%)</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-amber-500 rounded-full" style="width: ${learning/total*100}%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                        <span class="text-rose-500">Belum Paham</span>
+                        <span>${notYet} (${Math.round(notYet/total*100)}%)</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-rose-500 rounded-full" style="width: ${notYet/total*100}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // BACKUP & RESTORE
+        function openBackupModal() {
+            document.getElementById('backupModal').classList.remove('hidden');
+            document.getElementById('backupModal').classList.add('flex');
+        }
+        function closeBackupModal() {
+            document.getElementById('backupModal').classList.add('hidden');
+            document.getElementById('backupModal').classList.remove('flex');
+        }
+        function exportData() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ruang-belajar-3d-ai-${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            closeBackupModal();
+            showToast('Backup JSON berhasil diunduh!');
+        }
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (Array.isArray(parsed.notes) && Array.isArray(parsed.todos)) {
+                        appData = parsed;
+                        saveData();
+                        renderNotes();
+                        renderTodos();
+                        closeBackupModal();
+                        showToast('Data berhasil dipulihkan!');
+                    }
+                } catch (err) {
+                    showToast('File JSON tidak valid.', true);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
+        }
+
+        let toastTimer;
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            document.getElementById('toastIcon').className = isError 
+                ? 'ph-fill ph-warning-circle text-rose-400 text-lg' 
+                : 'ph-fill ph-check-circle text-emerald-400 dark:text-emerald-600 text-lg';
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2800);
+        }
+    </script>
+</body>
+</html>
